@@ -381,14 +381,14 @@
     LAT0: 22.37,           // 纬度中心
     SCALE: 2800,           // 1 地理度 = 多少 3D 世界单位
     TUBE_R: 6.0,           // 线路圆管半径（全港底板视角下仍要清晰可读）
-    TUBE_SEG: 8,           // 圆管圆周分段数（低多边形）
-    LANE_GAP: 14.0,        // 并排线路（共用走廊）的间距
-    LINE_LIFT: 1.1,        // 每条线的微量高度差，令交叉处有前后层次
+    TUBE_SEG: 12,          // 圆管圆周分段数（低多边形）
+    LANE_GAP: 20.0,        // 并排线路（共用走廊）的间距（加大 → 核心区分得更开）
+    LINE_LIFT: 1.9,        // 每条线的微量高度差，令交叉处有前后层次（加大 → 交叉处上下更分明）
     SMOOTH: true,          // true = 用平滑曲线穿过车站（拉顺转角）；false = 一段一直线
     SPLIT_ANGLE: 135,      // 转角大过此角度（度）就拆成多段，避免平滑曲线在「回头」位置打结
-    NODE_R: 5.0,           // 普通车站球体半径
-    HUB_R: 6.8,            // 转车站球体半径
-    NODE_Y: 5.5,           // 车站球体悬于管线上方的高度（令线路保持连续可读）
+    NODE_R: 7.92,          // 普通车站球体半径（基础尺寸 ×1.2；略大于管线半径，避免表面重合产生 z-fighting）
+    HUB_R: 7.92,           // 转车站球体半径（所有车站一律等大）
+    NODE_Y: 0.0,           // 车站圆片高度：0 = 圆心落在管线轴心，圆片正正盖在线路上
     PICK_R: 12.0,          // 隐形点击热区半径（让细小节点也容易点中）
     FOCUS_DIST: 235,       // 聚焦车站时的镜头距离
     FOCUS_LIFT: 0.55,      // 聚焦时的镜头抬高比例
@@ -398,13 +398,50 @@
     /* ---- 香港地理底板 ---- */
     LAND_Y: -22,           // 陆地台面高度（低于所有线路，形成「底板」层次）
     LAND_THICK: 4.0,       // 陆地台面厚度（侧壁高度）
-    LAND_COLOR: 0xd9d3c4,  // 陆地颜色（米灰，带少少暖调）
-    SEA_COLOR: 0x9fc4dd,   // 海洋颜色（浅蓝）
+    LAND_COLOR: 0xd6ccb6,  // 陆地颜色（米灰带暖调，比背景深一点，底板才沉得下去）
+    SEA_COLOR: 0x8ab3cf,   // 海洋颜色（浅蓝，比之前深一档，管网对比更强）
     SEA_Y: -26,            // 海洋平面高度（正好贴住陆地底面，形成「陆地自海面升起」）
     SEA_SIZE: 7000,        // 海洋平面大小（覆盖整个可视范围）
-    COAST_COLOR: 0x8fa3b5, // 海岸线颜色
+    COAST_COLOR: 0x768c9f, // 海岸线颜色（加深，勾出轮廓）
     COAST_W: 1.1           // 海岸线粗度
   };
+
+  /* ===================================================================
+     ▌▌▌ 3b. 尺度系数 —— 「拉大站距」的核心 ▌▌▌
+     -------------------------------------------------------------------
+     GEO_SCALE = 地理放大倍数
+       车站经纬度坐标、底板轮廓、线路间距、垂直高度一起放大。
+       于是「站与站之间的实际距离」真的变成 GEO_SCALE 倍，线路也随之拉长。
+
+     INK_SCALE = 图元放大倍数
+       线路管径、车站球径、点击热区、海岸线粗度。
+       它刻意小于 GEO_SCALE，所以放大之后：线条相对变细、站点标记相对变小，
+       相邻站点之间的空白就明显变宽 —— 画面更疏朗，而不是糊成一团。
+
+     两者不同，正是「站距拉开、线路摊松」的实现方式；
+     若两者相等，等于整张图等比放大，看到的还是原来的拥挤度。
+     =================================================================== */
+  const GEO_SCALE = 2, INK_SCALE = 1.5;
+  /* 镜头距离相对改动前拉远了 1.5 倍，雾的起止距离同步放大，画面颜色才不会被雾冲淡 */
+  const FOG_SCALE = 1.5;
+
+  /* 地理类参数（跟着地图一起放大） */
+  CFG.SCALE *= GEO_SCALE;
+  CFG.LANE_GAP *= GEO_SCALE;
+  CFG.LINE_LIFT *= GEO_SCALE;
+  CFG.NODE_Y *= GEO_SCALE;
+  CFG.LAND_Y *= GEO_SCALE;
+  CFG.LAND_THICK *= GEO_SCALE;
+  CFG.SEA_Y *= GEO_SCALE;
+  CFG.SEA_SIZE *= GEO_SCALE;
+  CFG.FOCUS_DIST *= GEO_SCALE;
+
+  /* 图元类参数（相对变细变小） */
+  CFG.TUBE_R *= INK_SCALE;
+  CFG.NODE_R *= INK_SCALE;
+  CFG.HUB_R *= INK_SCALE;
+  CFG.PICK_R *= INK_SCALE;
+  CFG.COAST_W *= INK_SCALE;
 
   /* ===================================================================
      ▌▌▌ 4. 座标换算：由经纬度投影到 3D 平面 ▌▌▌
@@ -486,7 +523,9 @@
 
   const scene = new THREE.Scene();
   if (!CFG.TRANSPARENT) scene.background = new THREE.Color(CFG.BG);
-  scene.fog = new THREE.Fog(srgb(CFG.BG), 2100, 6000);   // 远处淡出，层次更干净
+  /* 远处淡出，层次更干净。镜头拉远后雾的起止距离也要同步放大，
+     否则远处会被雾吃掉、颜色发灰。 */
+  scene.fog = new THREE.Fog(srgb(CFG.BG), 2100 * FOG_SCALE, 6000 * FOG_SCALE);
 
   const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 1, 12000);
 
@@ -554,8 +593,9 @@
       if (n < 3) return;
 
       // 摊平成 Vector2 阵列，交畀 three.js 内建的 Earcut 三角化
+      // HK_LAND 是以「基础尺度」储存的，这里乘 GEO_SCALE，令底板与车站同步放大
       const contour = [];
-      for (let i = 0; i < n; i++) contour.push(new THREE.Vector2(flat[i * 2], flat[i * 2 + 1]));
+      for (let i = 0; i < n; i++) contour.push(new THREE.Vector2(flat[i * 2] * GEO_SCALE, flat[i * 2 + 1] * GEO_SCALE));
 
       // GADM 的环未必闭合成首尾同点；补一个闭合点保证外环完整
       const first = contour[0], last = contour[n - 1];
@@ -609,7 +649,7 @@
         }
 
         // 海岸线（顶面边缘）
-        coastPts.push(p.x, yTop + 0.15, p.y, q.x, yTop + 0.15, q.y);
+        coastPts.push(p.x, yTop + 0.15 * GEO_SCALE, p.y, q.x, yTop + 0.15 * GEO_SCALE, q.y);
       }
     });
 
@@ -691,6 +731,9 @@
   tubeGeo.translate(0, 0.5, 0);   // 令管身由原点往 +Y 延伸，方便用矩阵定位
 
   const lineObjects = [];
+  /* 每个车站在「管线上的实际位置」：车站圆球要嵌在管线上，
+     而管线在共用走廊处会横向偏移，所以要先记下管线经过该站的顶点位置。 */
+  const nodeOnTube = {};
   /* 把「回头式」急转角（> limit 度）的车站处拆成多段：
      真实路网有几处线路会折返（例如调景岭、观塘、宝琳），
      若整条线用一条平滑曲线去插值，该处会卷成一个死结（自我交叉）。
@@ -748,17 +791,26 @@
         const p = stationIndex[route[k]].pos.clone().add(vtxOff[k]);
         p.y = lift;
         pts.push(p);
+
+        /* 记录这个站在管线上的实际位置；同一站若有多条线经过，
+           取横向偏移最小的那条（走廊中央的管），圆球就嵌在它上面。 */
+        const key = route[k];
+        const offMag = vtxOff[k].length();
+        const rec = nodeOnTube[key];
+        if (!rec || offMag < rec.mag) nodeOnTube[key] = { pos: p.clone(), mag: offMag };
       }
 
       /* 用 Phong 而不是 Lambert：three.js r128 的 MeshLambertMaterial 没有 flatShading
          属性（只有 Standard / Phong / Toon 有），而且 Lambert 著色器系逐顶点计算、
          内部没有 normal_fragment_begin，所以 flatShading 对它完全无效。
-         Phong 支援 FLAT_SHADED（以萤幕空间 derivative 计面法线），
-         并将 specular 设为全黑，令画面维持原本的哑光 diffuse 效果。 */
+         Phong 支援平滑法线插值，令圆管表面是连续柔和的明暗过渡，
+         不会像平面著色那样一块块出现生硬刻面（就是所谓的「粗糙锯齿感」）。
+         specular 只留一点点，令管顶有一道柔和高光，整体哑光而柔和。 */
       const material = new THREE.MeshPhongMaterial({
         color: srgb(line.color),
-        specular: 0x000000,
-        flatShading: true
+        specular: 0x1a1a1a,
+        shininess: 22,
+        flatShading: false
       });
 
       if (CFG.SMOOTH) {
@@ -799,37 +851,83 @@
     });
   });
 
-  /* ---- 车站节点：小圆球（低多边形、平面著色） ---- */
-  const nodeGeo = new THREE.IcosahedronGeometry(1, 0);   // 二十面体，低多边形
+  /* 把车站圆球移到管线上：nodePos 换成该站所在管线的顶点位置，
+     于是圆球（半径 = 管线半径）正好嵌在管线里、宽度与线路一致。 */
+  Object.keys(nodeOnTube).forEach(function (k) {
+    const s = stationIndex[k];
+    s.nodePos = nodeOnTube[k].pos.clone();
+    s.nodeY = s.nodePos.y;
+  });
+
+  /* ---- 车站节点：扁平白色圆片（始终正对镜头） ----
+     用平面贴图而不是 3D 球体：球体在倾斜视角下会投影成椭圆，
+     看起来像一颗趴在线上的珠子，线条也被打断成一截截；
+     改成始终朝向镜头的扁平圆片后，永远是标准正圆，
+     白色填充 + 一圈细深色描边，线条从圆片两侧接上、视觉上保持连续。
+     所有车站一律等大（含转车站），整体风格干净简约。 */
   const keys = Object.keys(stationIndex);
-  const normalKeys = keys.filter(function (k) { return !stationIndex[k].isHub; });
-  const hubKeys = keys.filter(function (k) { return stationIndex[k].isHub; });
 
-  const matNode = new THREE.MeshPhongMaterial({
-    color: srgb(0xffffff), specular: 0x000000, flatShading: true
-  });
-  const matHub = new THREE.MeshPhongMaterial({
-    color: srgb(0x2c3a49), specular: 0x000000, flatShading: true
-  });
-
-  function buildNodes(list, radius, material, yAdjust) {
-    if (!list.length) return null;
-    const mesh = new THREE.InstancedMesh(nodeGeo, material, list.length);
-    mesh.frustumCulled = false;
-    const m = new THREE.Matrix4();
-    const s = new THREE.Vector3(radius, radius, radius);
-    const q = new THREE.Quaternion();
-    list.forEach(function (k, idx) {
-      const p = stationIndex[k].nodePos;
-      m.compose(V3(p.x, p.y + yAdjust, p.z), q, s);
-      mesh.setMatrixAt(idx, m);
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-    network.add(mesh);
-    return mesh;
+  /* 站点圆片贴图：白底 + 细深色描边（描边令白圆在浅色底板上依然清晰） */
+  function makeStationTexture(ringWidth, ringAlpha) {
+    const S = 128;
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = S;
+    const g = cv.getContext('2d');
+    g.clearRect(0, 0, S, S);
+    const c = S / 2, r = S * 0.44;
+    g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2);
+    g.fillStyle = '#f7f4ec'; g.fill();   // 微微米白，纯白太刺眼
+    g.lineWidth = S * ringWidth;
+    g.strokeStyle = 'rgba(44,58,73,' + ringAlpha + ')';
+    g.stroke();
+    const tex = new THREE.CanvasTexture(cv);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.needsUpdate = true;
+    return tex;
   }
-  const nodeMesh = buildNodes(normalKeys, CFG.NODE_R, matNode, 0);
-  const hubMesh = buildNodes(hubKeys, CFG.HUB_R, matHub, -0.3);
+
+  const discGeo = new THREE.PlaneGeometry(2, 2);
+  const discMat = new THREE.MeshBasicMaterial({
+    map: makeStationTexture(0.055, 0.85),
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    toneMapped: false
+  });
+  const discMesh = new THREE.InstancedMesh(discGeo, discMat, keys.length);
+  discMesh.frustumCulled = false;
+  discMesh.renderOrder = 3;          // 画在管线之后，保证盖住线路
+  network.add(discMesh);
+
+  /* 圆片每帧都要转向镜头，并沿视线方向推到管线前面 */
+  const discM = new THREE.Matrix4();
+  const discQ = new THREE.Quaternion();
+  const discS = new THREE.Vector3(CFG.NODE_R, CFG.NODE_R, CFG.NODE_R);
+  const selS = new THREE.Vector3();
+  const discP = new THREE.Vector3();
+  const camDir = new THREE.Vector3();
+  const discKeys = keys.slice();
+  function updateDiscs() {
+    for (let i = 0; i < discKeys.length; i++) {
+      const p = stationIndex[discKeys[i]].nodePos;
+      camDir.subVectors(camera.position, p).normalize();
+      discP.copy(p).addScaledVector(camDir, CFG.TUBE_R + 2);
+      discM.compose(discP, camera.quaternion, discS);
+      discMesh.setMatrixAt(i, discM);
+    }
+    discMesh.instanceMatrix.needsUpdate = true;
+
+    /* 选中的那一颗：同样转向镜头、同样推到管线前面 */
+    if (selectRing.visible) {
+      const p = selectRing.position;
+      camDir.subVectors(camera.position, p).normalize();
+      discP.copy(p).addScaledVector(camDir, CFG.TUBE_R + 3);
+      discM.compose(discP, camera.quaternion, selS.setScalar(CFG.NODE_R * 1.32));
+      selectRing.matrix.copy(discM);
+      selectRing.matrixAutoUpdate = false;
+      selectRing.matrixWorldNeedsUpdate = true;
+    }
+  }
 
   /* ---- 隐形的加大「点击热区」：让小节点在全景视角下也容易点到 ---- */
   const pickGeo = new THREE.IcosahedronGeometry(1, 0);
@@ -851,13 +949,21 @@
     network.add(pickMesh);
   })();
 
-  /* 选中车站的指示环 */
-  const ringGeo = new THREE.TorusGeometry(CFG.HUB_R * 1.65, 0.42, 4, 20);
-  const ringMat = new THREE.MeshBasicMaterial({ color: srgb(0x2c3a49), transparent: true, opacity: 0.9 });
-  const selectRing = new THREE.Mesh(ringGeo, ringMat);
-  selectRing.rotation.x = -Math.PI / 2;
+  /* 选中车站的指示：同样是朝向镜头的圆片（外圈加粗、颜色更深） */
+  const selMat = new THREE.MeshBasicMaterial({
+    map: makeStationTexture(0.085, 1),
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    toneMapped: false
+  });
+  const selectRing = new THREE.Mesh(discGeo, selMat);
+  selectRing.renderOrder = 4;
+  selectRing.scale.setScalar(CFG.NODE_R * 1.32);
   selectRing.visible = false;
   network.add(selectRing);
+  network.add(selectRing);
+  selectRing.visible = false;
 
   /* ===================================================================
      ▌▌▌ 6. 镜头控制器（自行实作：拖曳旋转 / 滚轮缩放 / 双指缩放平移） ▌▌▌
@@ -1004,7 +1110,7 @@
   if (HK_LAND && HK_LAND.length) {
     HK_LAND.forEach(function (flat) {
       for (let i = 0; i < flat.length; i += 2) {
-        landPoints.push(V3(flat[i], CFG.LAND_Y, flat[i + 1]));
+        landPoints.push(V3(flat[i] * GEO_SCALE, CFG.LAND_Y, flat[i + 1] * GEO_SCALE));
       }
     });
   }
@@ -1017,7 +1123,7 @@
      密度峰值落在九龙一带（旺角／油麻地／何文田／红磡，约 114.179°E、22.321°N），
      用它作轨道中心 → 拖动旋转时地图绕市区核心转，而不是绕沙田那种空旷位置。 */
   const DENSE_CENTER = (function () {
-    const BW = 140;                       // 密度带宽（约 5.6 公里）
+    const BW = 140 * GEO_SCALE;           // 密度带宽（约 5.6 公里，随地理尺度同步放大）
     const keys = Object.keys(stationIndex);
     let sum = 0, sx = 0, sz = 0;
     for (let i = 0; i < keys.length; i++) {
@@ -1056,8 +1162,11 @@
     const theta = HOME.theta, phi = HOME.phi;
     const sp = Math.sin(phi), cp = Math.cos(phi), st = Math.sin(theta), ct = Math.cos(theta);
 
-    const HOME_ZOOM = 0.80;  // 初始视角放大：镜头距离 × 0.80 ＝ 画面放大 25%
-    /* 取景阶段令底板刚好贴住画面边缘，最后再把镜头拉近 HOME_ZOOM 倍 → 最终底板会超出画面 1/0.80 = 25% */
+    /* 取景：地理放大 GEO_SCALE 倍后，底板需要更远的镜头才装得下（取景循环会自动算出），
+       这里再额外拉远 1.5 倍 → 画面上站距 = GEO_SCALE / 1.5 = 1.33 倍，
+       而全港只被裁掉约四分之一。 */
+    const HOME_ZOOM = 0.80 * (1.5 / GEO_SCALE);  // 镜头距离倍率（0.60）
+    /* 取景阶段令底板刚好贴住画面边缘，最后再把镜头拉近 HOME_ZOOM 倍 → 最终底板会超出画面 1/HOME_ZOOM 倍 */
     const NET_FILL = 0.92;   // 网络占画面比例（主体，要够大）
     const LAND_FILL = 1.00;  // 底板占画面比例上限（1 = 刚好贴住画面边缘）
 
@@ -1250,7 +1359,7 @@
 
     panel.classList.add('show');
     selectRing.visible = true;
-    selectRing.position.set(s.nodePos.x, s.nodePos.y - CFG.HUB_R * 0.45, s.nodePos.z);
+    selectRing.position.copy(s.nodePos);
     updatePanelPosition();
   }
 
@@ -1339,6 +1448,7 @@
     const now = performance.now();
     if (!updateTween(now)) controls.update();
     updatePanelPosition();
+    updateDiscs();
     renderer.render(scene, camera);
   }
   animate();
