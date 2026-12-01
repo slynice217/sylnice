@@ -1047,7 +1047,18 @@
            平滑分流，而不是把站点圆片留在某条偏移车道上。 */
         const offset = station.isHub ? V3(0, 0, 0) : vtxOff[k];
         const p = station.pos.clone().add(offset);
-        p.y = lift;
+        /* 共用站必须在 3D 空间真正汇合：统一其高度，而不只是平面坐标。
+           非转车站仍保留原有线路抬升。 */
+        if (station.isHub) {
+          let hubLift = 0;
+          station.lines.forEach(function (id) {
+            const hubLi = LINES.findIndex(function (l) { return l.id === id; });
+            if (hubLi >= 0) hubLift += hubLi * CFG.LINE_LIFT;
+          });
+          p.y = (station.lines.length ? hubLift / station.lines.length : lift);
+        } else {
+          p.y = lift;
+        }
         pts.push(p);
 
         /* 普通站跟随线路位置；转车站统一回到中心点，稍后使用平均高度。 */
