@@ -608,9 +608,11 @@
     ]] },
     // 将军澳线 —— 官方紫色
     { id: 'TKL', tc: '将军澳线', en: 'Tseung Kwan O Line', color: '#7D499D', routes: [
-      ['North Point', 'Quarry Bay', 'Tiu Keng Leng', 'Yau Tong', 'Lam Tin', 'Ngau Tau Kok',
-       'Kwun Tong', 'Hang Hau', 'Po Lam', 'LOHAS Park'],
-      ['Tiu Keng Leng', 'Tseung Kwan O', 'Hang Hau']
+      // 主线：北角 → 油塘 → 调景岭 → 将军澳 → 坑口 → 宝琳
+      ['North Point', 'Quarry Bay', 'Yau Tong', 'Lam Tin', 'Tiu Keng Leng',
+       'Tseung Kwan O', 'Hang Hau', 'Po Lam'],
+      // 康城支线：将军澳 → 康城（列为分支，不再错误连入坑口／观塘线）
+      ['Tseung Kwan O', 'LOHAS Park']
     ] },
     // 迪士尼线 —— 官方粉红色
     { id: 'DRL', tc: '迪士尼线', en: 'Disneyland Resort Line', color: '#F173AC', routes: [[
