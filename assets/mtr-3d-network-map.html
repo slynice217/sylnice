@@ -382,13 +382,13 @@
     SCALE: 2800,           // 1 地理度 = 多少 3D 世界单位
     TUBE_R: 6.0,           // 线路圆管半径（全港底板视角下仍要清晰可读）
     TUBE_SEG: 12,          // 圆管圆周分段数（低多边形）
-    LANE_GAP: 14.0,        // 并排线路（共用走廊）的间距
-    LINE_LIFT: 1.1,        // 每条线的微量高度差，令交叉处有前后层次
+    LANE_GAP: 20.0,        // 并排线路（共用走廊）的间距（加大 → 核心区分得更开）
+    LINE_LIFT: 1.9,        // 每条线的微量高度差，令交叉处有前后层次（加大 → 交叉处上下更分明）
     SMOOTH: true,          // true = 用平滑曲线穿过车站（拉顺转角）；false = 一段一直线
     SPLIT_ANGLE: 135,      // 转角大过此角度（度）就拆成多段，避免平滑曲线在「回头」位置打结
     NODE_R: 7.92,          // 普通车站球体半径（基础尺寸 ×1.2；略大于管线半径，避免表面重合产生 z-fighting）
     HUB_R: 7.92,           // 转车站球体半径（所有车站一律等大）
-    NODE_Y: 4.5,           // 车站球体高度：抬到管线顶面（TUBE_R），圆球嵌在管线上、露出完整圆形
+    NODE_Y: 0.0,           // 车站圆片高度：0 = 圆心落在管线轴心，圆片正正盖在线路上
     PICK_R: 12.0,          // 隐形点击热区半径（让细小节点也容易点中）
     FOCUS_DIST: 235,       // 聚焦车站时的镜头距离
     FOCUS_LIFT: 0.55,      // 聚焦时的镜头抬高比例
@@ -398,11 +398,11 @@
     /* ---- 香港地理底板 ---- */
     LAND_Y: -22,           // 陆地台面高度（低于所有线路，形成「底板」层次）
     LAND_THICK: 4.0,       // 陆地台面厚度（侧壁高度）
-    LAND_COLOR: 0xd9d3c4,  // 陆地颜色（米灰，带少少暖调）
-    SEA_COLOR: 0x9fc4dd,   // 海洋颜色（浅蓝）
+    LAND_COLOR: 0xd6ccb6,  // 陆地颜色（米灰带暖调，比背景深一点，底板才沉得下去）
+    SEA_COLOR: 0x8ab3cf,   // 海洋颜色（浅蓝，比之前深一档，管网对比更强）
     SEA_Y: -26,            // 海洋平面高度（正好贴住陆地底面，形成「陆地自海面升起」）
     SEA_SIZE: 7000,        // 海洋平面大小（覆盖整个可视范围）
-    COAST_COLOR: 0x8fa3b5, // 海岸线颜色
+    COAST_COLOR: 0x768c9f, // 海岸线颜色（加深，勾出轮廓）
     COAST_W: 1.1           // 海岸线粗度
   };
 
@@ -859,41 +859,75 @@
     s.nodeY = s.nodePos.y;
   });
 
-  /* ---- 车站节点：与线路同宽、嵌在线路上的纯白圆球 ----
-     球半径 = 管线半径（NODE_R = TUBE_R），球心落在管线轴心，
-     所以圆球正好嵌在管线里、宽度与线路一致 —— 像一串珠子串在线上，
-     纯白让站点从彩色管线上一眼跳出来。
+  /* ---- 车站节点：扁平白色圆片（始终正对镜头） ----
+     用平面贴图而不是 3D 球体：球体在倾斜视角下会投影成椭圆，
+     看起来像一颗趴在线上的珠子，线条也被打断成一截截；
+     改成始终朝向镜头的扁平圆片后，永远是标准正圆，
+     白色填充 + 一圈细深色描边，线条从圆片两侧接上、视觉上保持连续。
      所有车站一律等大（含转车站），整体风格干净简约。 */
-  const nodeGeo = new THREE.SphereGeometry(1, 16, 12);
   const keys = Object.keys(stationIndex);
-  const normalKeys = keys.filter(function (k) { return !stationIndex[k].isHub; });
-  const hubKeys = keys.filter(function (k) { return stationIndex[k].isHub; });
 
-  const matNode = new THREE.MeshPhongMaterial({
-    color: srgb(0xffffff), specular: 0x2a2a2a, shininess: 26, flatShading: false
-  });
-  const matHub = new THREE.MeshPhongMaterial({
-    color: srgb(0xffffff), specular: 0x2a2a2a, shininess: 26, flatShading: false
-  });
-
-  function buildNodes(list, radius, material, yAdjust) {
-    if (!list.length) return null;
-    const mesh = new THREE.InstancedMesh(nodeGeo, material, list.length);
-    mesh.frustumCulled = false;
-    const m = new THREE.Matrix4();
-    const s = new THREE.Vector3(radius, radius, radius);
-    const q = new THREE.Quaternion();
-    list.forEach(function (k, idx) {
-      const p = stationIndex[k].nodePos;
-      m.compose(V3(p.x, p.y + yAdjust, p.z), q, s);
-      mesh.setMatrixAt(idx, m);
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-    network.add(mesh);
-    return mesh;
+  /* 站点圆片贴图：白底 + 细深色描边（描边令白圆在浅色底板上依然清晰） */
+  function makeStationTexture(ringWidth, ringAlpha) {
+    const S = 128;
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = S;
+    const g = cv.getContext('2d');
+    g.clearRect(0, 0, S, S);
+    const c = S / 2, r = S * 0.44;
+    g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2);
+    g.fillStyle = '#ffffff'; g.fill();
+    g.lineWidth = S * ringWidth;
+    g.strokeStyle = 'rgba(44,58,73,' + ringAlpha + ')';
+    g.stroke();
+    const tex = new THREE.CanvasTexture(cv);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.needsUpdate = true;
+    return tex;
   }
-  const nodeMesh = buildNodes(normalKeys, CFG.NODE_R, matNode, 0);
-  const hubMesh = buildNodes(hubKeys, CFG.HUB_R, matHub, 0);
+
+  const discGeo = new THREE.PlaneGeometry(2, 2);
+  const discMat = new THREE.MeshBasicMaterial({
+    map: makeStationTexture(0.055, 0.85),
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    toneMapped: false
+  });
+  const discMesh = new THREE.InstancedMesh(discGeo, discMat, keys.length);
+  discMesh.frustumCulled = false;
+  discMesh.renderOrder = 3;          // 画在管线之后，保证盖住线路
+  network.add(discMesh);
+
+  /* 圆片每帧都要转向镜头，并沿视线方向推到管线前面 */
+  const discM = new THREE.Matrix4();
+  const discQ = new THREE.Quaternion();
+  const discS = new THREE.Vector3(CFG.NODE_R, CFG.NODE_R, CFG.NODE_R);
+  const selS = new THREE.Vector3();
+  const discP = new THREE.Vector3();
+  const camDir = new THREE.Vector3();
+  const discKeys = keys.slice();
+  function updateDiscs() {
+    for (let i = 0; i < discKeys.length; i++) {
+      const p = stationIndex[discKeys[i]].nodePos;
+      camDir.subVectors(camera.position, p).normalize();
+      discP.copy(p).addScaledVector(camDir, CFG.TUBE_R + 2);
+      discM.compose(discP, camera.quaternion, discS);
+      discMesh.setMatrixAt(i, discM);
+    }
+    discMesh.instanceMatrix.needsUpdate = true;
+
+    /* 选中的那一颗：同样转向镜头、同样推到管线前面 */
+    if (selectRing.visible) {
+      const p = selectRing.position;
+      camDir.subVectors(camera.position, p).normalize();
+      discP.copy(p).addScaledVector(camDir, CFG.TUBE_R + 3);
+      discM.compose(discP, camera.quaternion, selS.setScalar(CFG.NODE_R * 1.32));
+      selectRing.matrix.copy(discM);
+      selectRing.matrixAutoUpdate = false;
+      selectRing.matrixWorldNeedsUpdate = true;
+    }
+  }
 
   /* ---- 隐形的加大「点击热区」：让小节点在全景视角下也容易点到 ---- */
   const pickGeo = new THREE.IcosahedronGeometry(1, 0);
@@ -915,13 +949,21 @@
     network.add(pickMesh);
   })();
 
-  /* 选中车站的指示环 */
-  const ringGeo = new THREE.TorusGeometry(CFG.HUB_R * 1.65, 0.42 * INK_SCALE, 4, 20);
-  const ringMat = new THREE.MeshBasicMaterial({ color: srgb(0x2c3a49), transparent: true, opacity: 0.9 });
-  const selectRing = new THREE.Mesh(ringGeo, ringMat);
-  selectRing.rotation.x = -Math.PI / 2;
+  /* 选中车站的指示：同样是朝向镜头的圆片（外圈加粗、颜色更深） */
+  const selMat = new THREE.MeshBasicMaterial({
+    map: makeStationTexture(0.085, 1),
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    toneMapped: false
+  });
+  const selectRing = new THREE.Mesh(discGeo, selMat);
+  selectRing.renderOrder = 4;
+  selectRing.scale.setScalar(CFG.NODE_R * 1.32);
   selectRing.visible = false;
   network.add(selectRing);
+  network.add(selectRing);
+  selectRing.visible = false;
 
   /* ===================================================================
      ▌▌▌ 6. 镜头控制器（自行实作：拖曳旋转 / 滚轮缩放 / 双指缩放平移） ▌▌▌
@@ -1317,7 +1359,7 @@
 
     panel.classList.add('show');
     selectRing.visible = true;
-    selectRing.position.set(s.nodePos.x, s.nodePos.y - CFG.TUBE_R * 1.15, s.nodePos.z);
+    selectRing.position.copy(s.nodePos);
     updatePanelPosition();
   }
 
@@ -1406,6 +1448,7 @@
     const now = performance.now();
     if (!updateTween(now)) controls.update();
     updatePanelPosition();
+    updateDiscs();
     renderer.render(scene, camera);
   }
   animate();
