@@ -3,6 +3,14 @@
   "name": "sylnice217",
   "main": "worker.js",
   "compatibility_date": "2026-11-26",
+  "migrations_dir": "migrations",
+  // The Worker verifies the admin session with Supabase Auth. Only a publishable
+  // (anon-equivalent) key is needed here — never a service_role / secret key.
+  "vars": {
+    "SUPABASE_URL": "https://qqduizywyinbvyozjavm.supabase.co",
+    "SUPABASE_ANON_KEY": "sb_publishable_db5BibzV9MY4wRJvsc9GOg_91mmQkjd",
+    "ADMIN_USER_ID": "e4aa1370-aa0a-41ff-bbd7-04d8878fd78c"
+  },
   "observability": { "enabled": true },
   "d1_databases": [
     {

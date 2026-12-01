@@ -226,13 +226,16 @@ body, body * {
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script id="live-renovation-logs-app">
 (function(){
- const URL='https://qqduizywyinbvyozjavm.supabase.co';
- const KEY='sb_publishable_db5BibzV9MY4wRJvsc9GOg_91mmQkjd';
+ const SUPABASE_URL='https://qqduizywyinbvyozjavm.supabase.co';
+ const SUPABASE_KEY='sb_publishable_db5BibzV9MY4wRJvsc9GOg_91mmQkjd';
+ const API_BASE='https://sylnice217.slynice217.workers.dev/api';
  const $=id=>document.getElementById(id), status=$('live-log-status'), list=$('live-log-list');
  const authView=$('live-log-auth-view'), editorView=$('live-log-editor-view'), login=$('live-log-login'), form=$('live-log-form');
  const idEl=$('live-log-id'), title=$('live-log-title'), date=$('live-log-date'), content=$('live-log-content'), save=$('live-log-save'), cancel=$('live-log-cancel');
  if(!window.supabase||!window.supabase.createClient){status.textContent='日志服务组件加载失败，请刷新网页后重试。';return;}
- const db=window.supabase.createClient(URL,KEY); let user=null;
+ // Supabase is only used for the admin login session now. Every log read and write goes
+ // through the Worker (Cloudflare D1) — see docs/data-sources.md.
+ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY); let user=null;
  const nowDate=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
  date.value=nowDate();
  const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
@@ -240,16 +243,14 @@ body, body * {
  function message(t,err){status.textContent=t;status.style.background=err?'rgba(163,59,72,.1)':'';status.style.color=err?'#a33b48':''}
  function reset(){idEl.value='';title.value='';content.value='';date.value=nowDate();save.textContent='发布日志';cancel.hidden=true}
  function edit(row){idEl.value=row.id;title.value=row.title||'';date.value=row.log_date||nowDate();content.value=row.content||'';save.textContent='保存修改';cancel.hidden=false;$('live-log-admin').open=true;form.scrollIntoView({behavior:'smooth',block:'center'})}
+ async function api(path,options){const response=await fetch(API_BASE+path,options);let payload=null;try{payload=await response.json()}catch(e){payload=null}if(!response.ok)throw new Error((payload&&payload.error)||('请求失败（HTTP '+response.status+'）'));return payload}
+ async function accessToken(){const {data}=await db.auth.getSession();return data&&data.session?data.session.access_token:null}
  async function load(){
    message('正在加载装修日志…');
-    let result=await db.from('renovation_logs').select('id,title,content,log_date,created_at,updated_at').order('log_date',{ascending:false}).order('created_at',{ascending:false});
-    // If updated_at is not present in the table yet, fall back to created_at so logs still render.
-    if(result.error && /updated_at|column/i.test(result.error.message||'')){
-      result=await db.from('renovation_logs').select('id,title,content,log_date,created_at').order('log_date',{ascending:false}).order('created_at',{ascending:false});
-    }
-    const {data,error}=result;
     const latestLabel=$('live-log-latest-updated');
-    if(error){if(latestLabel)latestLabel.textContent='最新更新：暂时无法获取';message('暂时无法读取在线日志：'+error.message+'。请检查 Supabase 表与权限；管理员登录入口仍可使用。',true);return}
+    let data;
+    try{data=await api('/renovation-logs')}
+    catch(e){if(latestLabel)latestLabel.textContent='最新更新：暂时无法获取';message('暂时无法读取在线日志：'+e.message+'。请检查 Worker 服务与 D1 数据库；管理员登录入口仍可使用。',true);return}
     list.replaceChildren();
     if(!data||!data.length){if(latestLabel)latestLabel.textContent='最新更新：暂无记录';list.append(el('div','live-log-empty','还没有在线发布的日志。原有页面内容仍会保留；管理员登录后可以发布第一篇。'));message('日志服务已连接。');return}
     if(latestLabel){
@@ -264,13 +265,13 @@ body, body * {
     }
    data.forEach(row=>{
      const card=el('article','live-log-card');card.append(el('h3','live-log-title',row.title),el('div','live-log-date','更新时间：'+formatTimestamp(row.updated_at||row.created_at)),el('div','live-log-content',row.content));
-     if(user){const actions=el('div','live-log-actions'),e=el('button','live-log-btn secondary','编辑'),d=el('button','live-log-btn danger','删除');e.type=d.type='button';e.onclick=()=>edit(row);d.onclick=async()=>{if(!confirm('确定删除这篇装修日志吗？此操作无法撤销。'))return;d.disabled=true;const {error}=await db.from('renovation_logs').delete().eq('id',row.id);if(error){alert('删除失败：'+error.message);d.disabled=false;return}if(String(idEl.value)===String(row.id))reset();load()};actions.append(e,d);card.append(actions)}
+     if(user){const actions=el('div','live-log-actions'),e=el('button','live-log-btn secondary','编辑'),d=el('button','live-log-btn danger','删除');e.type=d.type='button';e.onclick=()=>edit(row);d.onclick=async()=>{if(!confirm('确定删除这篇装修日志吗？此操作无法撤销。'))return;d.disabled=true;const token=await accessToken();if(!token){alert('请先登录管理员账号。');d.disabled=false;return}try{await api('/renovation-logs?id='+encodeURIComponent(row.id),{method:'DELETE',headers:{'Authorization':'Bearer '+token}})}catch(e){alert('删除失败：'+e.message);d.disabled=false;return}if(String(idEl.value)===String(row.id))reset();load()};actions.append(e,d);card.append(actions)}
      list.append(card)
    });message('已加载 '+data.length+' 篇在线日志。')
  }
  function authState(u){user=u||null;authView.hidden=!!user;editorView.hidden=!user;if(user)$('live-log-user-status').textContent='已登录：'+(user.email||'管理员');load()}
  login.addEventListener('submit',async e=>{e.preventDefault();const b=login.querySelector('button[type=submit]');b.disabled=true;b.textContent='登录中…';const {data,error}=await db.auth.signInWithPassword({email:$('live-log-email').value.trim(),password:$('live-log-password').value});b.disabled=false;b.textContent='登录管理';if(error){alert('登录失败：'+error.message);return}authState(data.user);$('live-log-admin').open=true});
- form.addEventListener('submit',async e=>{e.preventDefault();if(!user){alert('请先登录管理员账号。');return}const payload={title:title.value.trim(),log_date:date.value,content:content.value.trim()};if(!payload.title||!payload.content||!payload.log_date){alert('请填写标题、日期和内容。');return}save.disabled=true;const id=idEl.value;const result=id?await db.from('renovation_logs').update({...payload,updated_at:new Date().toISOString()}).eq('id',id):await db.from('renovation_logs').insert(payload);save.disabled=false;if(result.error){alert('保存失败：'+result.error.message+'。请检查 Supabase 表和 RLS 权限。');return}reset();await load()});
+ form.addEventListener('submit',async e=>{e.preventDefault();if(!user){alert('请先登录管理员账号。');return}const payload={title:title.value.trim(),log_date:date.value,content:content.value.trim()};if(!payload.title||!payload.content||!payload.log_date){alert('请填写标题、日期和内容。');return}save.disabled=true;const id=idEl.value;const token=await accessToken();if(!token){save.disabled=false;alert('请先登录管理员账号。');return}let result;try{result=await api('/renovation-logs',{method:id?'PUT':'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify(id?Object.assign({},payload,{id:Number(id)}):payload)})}catch(e){save.disabled=false;alert('保存失败：'+e.message);return}save.disabled=false;if(!result||!result.ok){alert('保存失败：请检查 Worker 服务与 D1 数据库。');return}reset();await load()});
  cancel.addEventListener('click',reset);$('live-log-logout').addEventListener('click',async()=>{const {error}=await db.auth.signOut();if(error){alert('退出失败：'+error.message);return}authState(null);reset()});
  db.auth.getSession().then(({data})=>authState(data.session?data.session.user:null));
  db.auth.onAuthStateChange((_event,session)=>{if((session?session.user.id:null)!==(user?user.id:null))authState(session?session.user:null)});
