@@ -107,6 +107,18 @@
     background: #2c3a49; color: #fff; letter-spacing: .04em; margin-left: 4px; vertical-align: 1px;
   }
   #panel .p-note { color: #6b7783; }
+  /* 车站图片：路径留空时显示占位提示 */
+  #panel .p-photo-box {
+    position: relative; width: 100%; aspect-ratio: 16 / 9; margin-bottom: 10px;
+    border: 1px solid rgba(44,58,73,.10); border-radius: 10px;
+    background: #eef1f5; overflow: hidden;
+  }
+  #panel .p-photo { display: block; width: 100%; height: 100%; object-fit: cover; }
+  #panel .p-photo-tip {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: #5c6874; font-size: 11.5px; letter-spacing: .06em;
+  }
+  #panel .p-photo-box.has-photo .p-photo-tip { display: none; }
 
   /* ---------- 手机：面板停靠底部 ---------- */
   @media (max-width: 680px) {
@@ -142,6 +154,11 @@
     <button class="p-close" id="p-close" aria-label="关闭">×</button>
   </div>
   <div class="p-sep"></div>
+  <!-- ▼▼▼ 车站图片：路径留空，由你自行补充（见文件顶部 STATION_IMAGE / STATION_PHOTOS） ▼▼▼ -->
+  <div class="p-photo-box" id="p-photo-box">
+    <img class="p-photo" id="p-photo" alt="">
+    <span class="p-photo-tip" id="p-photo-tip">图片待补充</span>
+  </div>
   <div class="p-row"><div class="p-label">线路</div><div class="p-val"><div class="chips" id="p-lines"></div></div></div>
   <!-- ▼▼▼ 自订内容区：以下两列预留给你自行填写内容（内容留空时该列会自动隐藏） ▼▼▼ -->
   <div class="p-row" id="p-row-interchange"><div class="p-label">换乘</div><div class="p-val" id="p-interchange"></div></div>
@@ -277,6 +294,115 @@
     "Kowloon": { tc: "九龙", lat: 22.3049, lon: 114.1615, note: "位于九龙站广场上盖，东涌线与机场快线交汇。" },
     "Tsing Yi": { tc: "青衣", lat: 22.3584, lon: 114.107, note: "位于青衣南桥与青衣城，东涌线与机场快线交汇。" },
     "Olympic": { tc: "奥运", lat: 22.3178, lon: 114.1602, note: "东涌线车站，服务奥运村与西九龙。" },
+  };
+  /* ===================================================================
+     ▌▌▌ 1a. 车站图片路径（STATION_IMAGE / STATION_PHOTOS）— 留空由你补充 ▌▌▌
+     -------------------------------------------------------------------
+     STATION_IMAGE  ：全站共用的图片路径，填上后每个车站都显示这张图；
+     STATION_PHOTOS ：个别车站专用路径，key 与 STATIONS 一一对应，优先于 STATION_IMAGE；
+     例："assets/media/stations/central.jpg"
+     两者都留空时，弹窗显示「图片待补充」占位。
+     =================================================================== */
+  const STATION_IMAGE = '';
+  const STATION_PHOTOS = {
+    "Central": "",
+    "Admiralty": "",
+    "Tsim Sha Tsui": "",
+    "Jordan": "",
+    "Yau Ma Tei": "",
+    "Mong Kok": "",
+    "Prince Edward": "",
+    "Sham Shui Po": "",
+    "Cheung Sha Wan": "",
+    "Lai Chi Kok": "",
+    "Mei Foo": "",
+    "Lai King": "",
+    "Kwai Fong": "",
+    "Kwai Hing": "",
+    "Tai Wo Hau": "",
+    "Tsuen Wan": "",
+    "Whampoa": "",
+    "Ho Man Tin": "",
+    "Shek Kip Mei": "",
+    "Kowloon Tong": "",
+    "Lok Fu": "",
+    "Wong Tai Sin": "",
+    "Diamond Hill": "",
+    "Choi Hung": "",
+    "Kowloon Bay": "",
+    "Ngau Tau Kok": "",
+    "Kwun Tong": "",
+    "Lam Tin": "",
+    "Yau Tong": "",
+    "Tiu Keng Leng": "",
+    "Kennedy Town": "",
+    "HKU": "",
+    "Sai Ying Pun": "",
+    "Sheung Wan": "",
+    "Wan Chai": "",
+    "Causeway Bay": "",
+    "Tin Hau": "",
+    "Fortress Hill": "",
+    "North Point": "",
+    "Quarry Bay": "",
+    "Tai Koo": "",
+    "Sai Wan Ho": "",
+    "Shau Kei Wan": "",
+    "Heng Fa Chuen": "",
+    "Chai Wan": "",
+    "Exhibition Centre": "",
+    "Hung Hom": "",
+    "Mong Kok East": "",
+    "Tai Wai": "",
+    "Sha Tin": "",
+    "Racecourse": "",
+    "Fo Tan": "",
+    "University": "",
+    "Tai Po Market": "",
+    "Tai Wo": "",
+    "Fanling": "",
+    "Sheung Shui": "",
+    "Lo Wu": "",
+    "Lok Ma Chau": "",
+    "Tuen Mun": "",
+    "Siu Hong": "",
+    "Tin Shui Wai": "",
+    "Long Ping": "",
+    "Yuen Long": "",
+    "Shek Mun": "",
+    "City One": "",
+    "Kam Sheung Road": "",
+    "Tsuen Wan West": "",
+    "Nam Cheong": "",
+    "Austin": "",
+    "East Tsim Sha Tsui": "",
+    "Kai Tak": "",
+    "Sung Wong Toi": "",
+    "To Kwa Wan": "",
+    "Hin Keng": "",
+    "Sha Tin Wai": "",
+    "Che Kung Temple": "",
+    "Wu Kai Sha": "",
+    "Ma On Shan": "",
+    "Heng On": "",
+    "Tai Shui Hang": "",
+    "Hang Hau": "",
+    "Tseung Kwan O": "",
+    "Po Lam": "",
+    "LOHAS Park": "",
+    "Sunny Bay": "",
+    "Disneyland Resort": "",
+    "Wong Chuk Hang": "",
+    "Ocean Park": "",
+    "Lei Tung": "",
+    "South Horizons": "",
+    "Tung Chung": "",
+    "Airport": "",
+    "AsiaWorld-Expo": "",
+    "Hong Kong": "",
+    "Kowloon": "",
+    "Tsing Yi": "",
+    "Olympic": "",
   };
 
   /* ===================================================================
@@ -1321,6 +1447,9 @@
   const pNote = document.getElementById('p-note');
   const pRowInter = document.getElementById('p-row-interchange');
   const pRowNote = document.getElementById('p-row-note');
+  const pPhoto = document.getElementById('p-photo');
+  const pPhotoBox = document.getElementById('p-photo-box');
+  const pPhotoTip = document.getElementById('p-photo-tip');
   const lineById = {};
   LINES.forEach(function (l) { lineById[l.id] = l; });
 
@@ -1352,6 +1481,19 @@
        ▲▲▲ 自订内容区 ▲▲▲ */
     pInter.innerHTML = '';
     pNote.textContent = '';
+    /* 车站图片：路径留空时显示占位提示 */
+    const photo = (STATION_PHOTOS[key] || STATION_IMAGE || '').trim();
+    pPhotoTip.textContent = '图片待补充';
+    pPhoto.dataset.path = photo;
+    if (photo) {
+      pPhoto.src = photo;
+      pPhoto.alt = s.tc;
+      pPhotoBox.classList.add('has-photo');
+    } else {
+      pPhoto.removeAttribute('src');
+      pPhoto.alt = '';
+      pPhotoBox.classList.remove('has-photo');
+    }
 
     /* 自订栏位：内容为空则隐藏该列 */
     pRowInter.classList.toggle('empty', !pInter.textContent.trim());
@@ -1368,6 +1510,14 @@
     panel.classList.remove('show');
     selectRing.visible = false;
   }
+
+  /* 图片路径填错时：撤掉破图，回退到提示文字 */
+  pPhoto.addEventListener('error', function () {
+    if (pPhoto.dataset.path !== pPhoto.getAttribute('src')) return;   // 上一站的旧请求报错，忽略
+    pPhoto.removeAttribute('src');
+    pPhotoBox.classList.remove('has-photo');
+    pPhotoTip.textContent = '图片加载失败';
+  });
 
   document.getElementById('p-close').addEventListener('click', function () {
     closePanel(); resetView();
