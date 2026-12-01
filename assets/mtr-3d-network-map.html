@@ -386,9 +386,9 @@
     LINE_LIFT: 1.1,        // 每条线的微量高度差，令交叉处有前后层次
     SMOOTH: true,          // true = 用平滑曲线穿过车站（拉顺转角）；false = 一段一直线
     SPLIT_ANGLE: 135,      // 转角大过此角度（度）就拆成多段，避免平滑曲线在「回头」位置打结
-    NODE_R: 8.0,           // 普通车站球体半径（饱满醒目的圆形节点）
-    HUB_R: 10.5,           // 转车站球体半径（略大一点，仍然是纯白）
-    NODE_Y: 10.0,          // 车站球体悬于管线上方的高度（节点坐在管线顶上，突出于线路上）
+    NODE_R: 6.6,           // 普通车站球体半径（≈ TUBE_R，与线路同宽；略大一点点避免表面重合产生 z-fighting）
+    HUB_R: 6.6,            // 转车站球体半径（所有车站一律等大）
+    NODE_Y: 4.5,           // 车站球体高度：抬到管线顶面（TUBE_R），圆球嵌在管线上、露出完整圆形
     PICK_R: 12.0,          // 隐形点击热区半径（让细小节点也容易点中）
     FOCUS_DIST: 235,       // 聚焦车站时的镜头距离
     FOCUS_LIFT: 0.55,      // 聚焦时的镜头抬高比例
@@ -731,6 +731,9 @@
   tubeGeo.translate(0, 0.5, 0);   // 令管身由原点往 +Y 延伸，方便用矩阵定位
 
   const lineObjects = [];
+  /* 每个车站在「管线上的实际位置」：车站圆球要嵌在管线上，
+     而管线在共用走廊处会横向偏移，所以要先记下管线经过该站的顶点位置。 */
+  const nodeOnTube = {};
   /* 把「回头式」急转角（> limit 度）的车站处拆成多段：
      真实路网有几处线路会折返（例如调景岭、观塘、宝琳），
      若整条线用一条平滑曲线去插值，该处会卷成一个死结（自我交叉）。
@@ -788,6 +791,13 @@
         const p = stationIndex[route[k]].pos.clone().add(vtxOff[k]);
         p.y = lift;
         pts.push(p);
+
+        /* 记录这个站在管线上的实际位置；同一站若有多条线经过，
+           取横向偏移最小的那条（走廊中央的管），圆球就嵌在它上面。 */
+        const key = route[k];
+        const offMag = vtxOff[k].length();
+        const rec = nodeOnTube[key];
+        if (!rec || offMag < rec.mag) nodeOnTube[key] = { pos: p.clone(), mag: offMag };
       }
 
       /* 用 Phong 而不是 Lambert：three.js r128 的 MeshLambertMaterial 没有 flatShading
@@ -841,11 +851,19 @@
     });
   });
 
-  /* ---- 车站节点：饱满的纯白圆球 ----
-     用真正的 SphereGeometry（平滑法线）+ 平滑著色 → 边缘柔和圆润，
-     看上去是一个个干净醒目的圆形白点，而不是低多边形的方块。
-     纯白让站点从彩色管线上一眼跳出来；转车站只靠「大一点」区分，
-     保持整体风格干净简约。 */
+  /* 把车站圆球移到管线上：nodePos 换成该站所在管线的顶点位置，
+     于是圆球（半径 = 管线半径）正好嵌在管线里、宽度与线路一致。 */
+  Object.keys(nodeOnTube).forEach(function (k) {
+    const s = stationIndex[k];
+    s.nodePos = nodeOnTube[k].pos.clone();
+    s.nodeY = s.nodePos.y;
+  });
+
+  /* ---- 车站节点：与线路同宽、嵌在线路上的纯白圆球 ----
+     球半径 = 管线半径（NODE_R = TUBE_R），球心落在管线轴心，
+     所以圆球正好嵌在管线里、宽度与线路一致 —— 像一串珠子串在线上，
+     纯白让站点从彩色管线上一眼跳出来。
+     所有车站一律等大（含转车站），整体风格干净简约。 */
   const nodeGeo = new THREE.SphereGeometry(1, 16, 12);
   const keys = Object.keys(stationIndex);
   const normalKeys = keys.filter(function (k) { return !stationIndex[k].isHub; });
@@ -875,7 +893,7 @@
     return mesh;
   }
   const nodeMesh = buildNodes(normalKeys, CFG.NODE_R, matNode, 0);
-  const hubMesh = buildNodes(hubKeys, CFG.HUB_R, matHub, -0.3);
+  const hubMesh = buildNodes(hubKeys, CFG.HUB_R, matHub, 0);
 
   /* ---- 隐形的加大「点击热区」：让小节点在全景视角下也容易点到 ---- */
   const pickGeo = new THREE.IcosahedronGeometry(1, 0);
@@ -1299,7 +1317,7 @@
 
     panel.classList.add('show');
     selectRing.visible = true;
-    selectRing.position.set(s.nodePos.x, s.nodePos.y - CFG.HUB_R * 0.45, s.nodePos.z);
+    selectRing.position.set(s.nodePos.x, s.nodePos.y - CFG.TUBE_R * 1.15, s.nodePos.z);
     updatePanelPosition();
   }
 
