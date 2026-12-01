@@ -41,7 +41,17 @@
   }
   @keyframes spin { to { transform: rotate(360deg); } }
 
-  /* ---------- 图例 ---------- */
+  /* ---------- 简繁切换 ---------- */
+  #site-language-toggle {
+    position: fixed; top: 12px; right: 12px; z-index: 25;
+    border: 1px solid rgba(44,58,73,.12); border-radius: 999px;
+    background: rgba(255,255,255,.86); color: #47535f;
+    padding: 8px 12px; font-size: 12px; cursor: pointer;
+    box-shadow: 0 2px 10px rgba(44,58,73,.07); backdrop-filter: blur(6px);
+  }
+  #site-language-toggle::before { content: "简体 / 繁體"; }
+  #site-language-toggle[data-lang="tw"]::before { content: "繁體 / 简体"; }
+\n  /* ---------- 图例 ---------- */
   #legend {
     position: fixed; top: 12px; left: 12px; z-index: 20;
     background: rgba(255,255,255,.82); border: 1px solid rgba(44,58,73,.10);
@@ -142,7 +152,7 @@
 </head>
 <body>
 
-<!-- 3D 画布 -->
+<button id="site-language-toggle" type="button" aria-label="简体中文与繁體中文切换" aria-checked="false" role="switch"></button>\n\n<!-- 3D 画布 -->
 <canvas id="scene"></canvas>
 
 <!-- 图例 -->
@@ -1738,5 +1748,5 @@
   window.MTR3D = { stations: stationIndex, lines: LINES, camera: camera, controls: controls, scene: scene };
 })();
 </script>
-</body>
+<script src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/full.js"></script>\n<script src="../language.js?v=1.0.1"></script>\n</body>
 </html>
