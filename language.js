@@ -62,20 +62,28 @@
     });
   }
   function syncToggles() {
-    toggles.forEach(toggle => {
+    // Re-query instead of reusing the startup snapshot: a page may contain more than one
+    // toggle button (or add one later), and every copy has to stay in sync.
+    document.querySelectorAll('#site-language-toggle').forEach(toggle => {
       toggle.dataset.lang = language;
       toggle.setAttribute('aria-checked', language === 'tw' ? 'true' : 'false');
     });
   }
   syncToggles();
   document.documentElement.lang = language === 'tw' ? 'zh-Hant' : 'zh-Hans';
-  toggles.forEach(toggle => toggle.addEventListener('click', function () {
+  // One delegated listener on the document, so every toggle button works no matter where
+  // it sits in the DOM or when it is parsed. Binding a listener per button left a
+  // duplicated button id with no handler at all, which silently killed the switch.
+  document.addEventListener('click', function (event) {
+    const target = event.target;
+    const toggle = target && target.closest ? target.closest('#site-language-toggle') : null;
+    if (!toggle) return;
     language = language === 'cn' ? 'tw' : 'cn';
     try { window.localStorage.setItem('sylnice-language', language); } catch (e) {}
     document.documentElement.lang = language === 'tw' ? 'zh-Hant' : 'zh-Hans';
     syncToggles();
     process(document.body);
-  }));
+  });
   process(document.body);
   const observer = new MutationObserver(records => {
     for (const record of records) {
