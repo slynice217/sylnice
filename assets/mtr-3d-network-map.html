@@ -381,14 +381,14 @@
     LAT0: 22.37,           // 纬度中心
     SCALE: 2800,           // 1 地理度 = 多少 3D 世界单位
     TUBE_R: 6.0,           // 线路圆管半径（全港底板视角下仍要清晰可读）
-    TUBE_SEG: 8,           // 圆管圆周分段数（低多边形）
+    TUBE_SEG: 12,          // 圆管圆周分段数（低多边形）
     LANE_GAP: 14.0,        // 并排线路（共用走廊）的间距
     LINE_LIFT: 1.1,        // 每条线的微量高度差，令交叉处有前后层次
     SMOOTH: true,          // true = 用平滑曲线穿过车站（拉顺转角）；false = 一段一直线
     SPLIT_ANGLE: 135,      // 转角大过此角度（度）就拆成多段，避免平滑曲线在「回头」位置打结
-    NODE_R: 5.0,           // 普通车站球体半径
-    HUB_R: 6.8,            // 转车站球体半径
-    NODE_Y: 5.5,           // 车站球体悬于管线上方的高度（令线路保持连续可读）
+    NODE_R: 8.0,           // 普通车站球体半径（饱满醒目的圆形节点）
+    HUB_R: 10.5,           // 转车站球体半径（略大一点，仍然是纯白）
+    NODE_Y: 10.0,          // 车站球体悬于管线上方的高度（节点坐在管线顶上，突出于线路上）
     PICK_R: 12.0,          // 隐形点击热区半径（让细小节点也容易点中）
     FOCUS_DIST: 235,       // 聚焦车站时的镜头距离
     FOCUS_LIFT: 0.55,      // 聚焦时的镜头抬高比例
@@ -422,6 +422,8 @@
      若两者相等，等于整张图等比放大，看到的还是原来的拥挤度。
      =================================================================== */
   const GEO_SCALE = 2, INK_SCALE = 1.5;
+  /* 镜头距离相对改动前拉远了 1.5 倍，雾的起止距离同步放大，画面颜色才不会被雾冲淡 */
+  const FOG_SCALE = 1.5;
 
   /* 地理类参数（跟着地图一起放大） */
   CFG.SCALE *= GEO_SCALE;
@@ -521,7 +523,9 @@
 
   const scene = new THREE.Scene();
   if (!CFG.TRANSPARENT) scene.background = new THREE.Color(CFG.BG);
-  scene.fog = new THREE.Fog(srgb(CFG.BG), 2100, 6000);   // 远处淡出，层次更干净
+  /* 远处淡出，层次更干净。镜头拉远后雾的起止距离也要同步放大，
+     否则远处会被雾吃掉、颜色发灰。 */
+  scene.fog = new THREE.Fog(srgb(CFG.BG), 2100 * FOG_SCALE, 6000 * FOG_SCALE);
 
   const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 1, 12000);
 
@@ -789,12 +793,14 @@
       /* 用 Phong 而不是 Lambert：three.js r128 的 MeshLambertMaterial 没有 flatShading
          属性（只有 Standard / Phong / Toon 有），而且 Lambert 著色器系逐顶点计算、
          内部没有 normal_fragment_begin，所以 flatShading 对它完全无效。
-         Phong 支援 FLAT_SHADED（以萤幕空间 derivative 计面法线），
-         并将 specular 设为全黑，令画面维持原本的哑光 diffuse 效果。 */
+         Phong 支援平滑法线插值，令圆管表面是连续柔和的明暗过渡，
+         不会像平面著色那样一块块出现生硬刻面（就是所谓的「粗糙锯齿感」）。
+         specular 只留一点点，令管顶有一道柔和高光，整体哑光而柔和。 */
       const material = new THREE.MeshPhongMaterial({
         color: srgb(line.color),
-        specular: 0x000000,
-        flatShading: true
+        specular: 0x1a1a1a,
+        shininess: 22,
+        flatShading: false
       });
 
       if (CFG.SMOOTH) {
@@ -835,17 +841,21 @@
     });
   });
 
-  /* ---- 车站节点：小圆球（低多边形、平面著色） ---- */
-  const nodeGeo = new THREE.IcosahedronGeometry(1, 0);   // 二十面体，低多边形
+  /* ---- 车站节点：饱满的纯白圆球 ----
+     用真正的 SphereGeometry（平滑法线）+ 平滑著色 → 边缘柔和圆润，
+     看上去是一个个干净醒目的圆形白点，而不是低多边形的方块。
+     纯白让站点从彩色管线上一眼跳出来；转车站只靠「大一点」区分，
+     保持整体风格干净简约。 */
+  const nodeGeo = new THREE.SphereGeometry(1, 16, 12);
   const keys = Object.keys(stationIndex);
   const normalKeys = keys.filter(function (k) { return !stationIndex[k].isHub; });
   const hubKeys = keys.filter(function (k) { return stationIndex[k].isHub; });
 
   const matNode = new THREE.MeshPhongMaterial({
-    color: srgb(0xffffff), specular: 0x000000, flatShading: true
+    color: srgb(0xffffff), specular: 0x2a2a2a, shininess: 26, flatShading: false
   });
   const matHub = new THREE.MeshPhongMaterial({
-    color: srgb(0x2c3a49), specular: 0x000000, flatShading: true
+    color: srgb(0xffffff), specular: 0x2a2a2a, shininess: 26, flatShading: false
   });
 
   function buildNodes(list, radius, material, yAdjust) {
