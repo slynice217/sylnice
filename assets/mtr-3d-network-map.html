@@ -1041,14 +1041,17 @@
       /* 2) 车站节点座标（真实位置 + 车道偏移） */
       const pts = [];
       for (let k = 0; k < n; k++) {
-        const p = stationIndex[route[k]].pos.clone().add(vtxOff[k]);
+        const key = route[k];
+        const station = stationIndex[key];
+        /* 转车站的线路偏移在站点处归零：线路从同一个站点中心
+           平滑分流，而不是把站点圆片留在某条偏移车道上。 */
+        const offset = station.isHub ? V3(0, 0, 0) : vtxOff[k];
+        const p = station.pos.clone().add(offset);
         p.y = lift;
         pts.push(p);
 
-        /* 记录这个站在管线上的实际位置；同一站若有多条线经过，
-           取横向偏移最小的那条（走廊中央的管），圆球就嵌在它上面。 */
-        const key = route[k];
-        const offMag = vtxOff[k].length();
+        /* 普通站跟随线路位置；转车站统一回到中心点，稍后使用平均高度。 */
+        const offMag = offset.length();
         const rec = nodeOnTube[key];
         if (!rec || offMag < rec.mag) nodeOnTube[key] = { pos: p.clone(), mag: offMag };
       }
@@ -1108,7 +1111,18 @@
      于是圆球（半径 = 管线半径）正好嵌在管线里、宽度与线路一致。 */
   Object.keys(nodeOnTube).forEach(function (k) {
     const s = stationIndex[k];
-    s.nodePos = nodeOnTube[k].pos.clone();
+    if (s.isHub) {
+      /* 转车站只有一个圆片，放在站点中心及所有所属线路的平均高度。 */
+      let sumLift = 0;
+      s.lines.forEach(function (id) {
+        const li = LINES.findIndex(function (l) { return l.id === id; });
+        if (li >= 0) sumLift += li * CFG.LINE_LIFT;
+      });
+      s.nodePos = s.pos.clone();
+      s.nodePos.y = (s.lines.length ? sumLift / s.lines.length : 0) + CFG.NODE_Y;
+    } else {
+      s.nodePos = nodeOnTube[k].pos.clone();
+    }
     s.nodeY = s.nodePos.y;
   });
 
