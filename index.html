@@ -41,8 +41,11 @@
 
   /* 站点导航栏：吸顶，毛玻璃微半透，层级高于画布 */
   .blokko-site-nav {
-    position: sticky;
+    position: fixed;
     top: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
     z-index: 9000;
     background: var(--color-card-bg, #ffffff);
     backdrop-filter: blur(16px);
@@ -618,7 +621,7 @@ body, body * {
 </style>
 
 </head>
-<body>
+<body style="padding-top: var(--site-nav-height, 51px) !important;">
 
 <nav class="blokko-site-nav" aria-label="站点导航" style="--color-primary:#72519b;--nav-menu-fg:#111111;--nav-menu-border:rgba(0, 0, 0, 0.08);--nav-menu-hover:rgba(0, 0, 0, 0.05)">
   <div class="blokko-site-nav-inner">
