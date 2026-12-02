@@ -635,7 +635,8 @@
     SCALE: 2800,           // 1 地理度 = 多少 3D 世界单位
     TUBE_R: 6.0,           // 线路圆管半径（全港底板视角下仍要清晰可读）
     TUBE_SEG: 12,          // 圆管圆周分段数（低多边形）
-    LANE_GAP: 20.0,        // 并排线路（共用走廊）的间距（加大 → 核心区分得更开）
+    LANE_GAP: 14.0,        // 并排线路（共用走廊）的间距（加大 → 核心区分得更开）
+    LANE_TAPER: 0.15,      // 共用走廊两端收口所占的比例（收口段藏进车站圆片内）
     LINE_LIFT: 1.9,        // 每条线的微量高度差，令交叉处有前后层次（加大 → 交叉处上下更分明）
     SMOOTH: true,          // true = 用平滑曲线穿过车站（拉顺转角）；false = 一段一直线
     SPLIT_ANGLE: 135,      // 转角大过此角度（度）就拆成多段，避免平滑曲线在「回头」位置打结
@@ -1039,7 +1040,7 @@
       }
 
       /* 2) 车站节点座标（真实位置 + 车道偏移） */
-      const pts = [];
+      const stPts = [];
       for (let k = 0; k < n; k++) {
         const key = route[k];
         const station = stationIndex[key];
@@ -1059,12 +1060,48 @@
         } else {
           p.y = lift;
         }
-        pts.push(p);
+        stPts.push(p);
 
         /* 普通站跟随线路位置；转车站统一回到中心点，稍后使用平均高度。 */
         const offMag = offset.length();
         const rec = nodeOnTube[key];
         if (!rec || offMag < rec.mag) nodeOnTube[key] = { pos: p.clone(), mag: offMag };
+      }
+
+      /* 2b) 共用走廊：两条线并排走，到共享车站再合流。
+         单靠「顶点偏移」做不到：共用走廊的两端都是转车站，而转车站的顶点
+         偏移被归零，于是整段走廊的两端都回到原点，车道偏移被抹平，
+         两条线完全重叠（一条被另一条整段盖住），根本看不出哪些站是共用的。
+         所以在每段共用走廊上补一串横向偏移的中间点，偏移量用 smoothstep
+         在两端收口：
+           ・走廊中段并排分开 ⇒ 两条线的颜色同时可见；
+           ・走廊两端偏移归零 ⇒ 共享站仍然合成一颗，两条线在那里真正汇合。 */
+      const pts = [];
+      for (let k = 0; k < n; k++) {
+        pts.push(stPts[k]);
+        if (k < n - 1) {
+          const lane = laneOf[li + '#' + ri + '#' + k] || 0;
+          if (lane === 0) continue;
+          const a = stPts[k], b = stPts[k + 1];
+          let dx = b.x - a.x, dz = b.z - a.z;
+          const len = Math.hypot(dx, dz);
+          if (len < 1e-6) continue;
+          dx /= len; dz /= len;
+          const px = -dz, pz = dx;                      // 走廊的单位垂直方向
+          const D = CFG.LANE_GAP * Math.abs(lane);      // 本条线离走廊中轴的距离
+          const sgn = lane < 0 ? -1 : 1;
+          const taper = CFG.LANE_TAPER;                 // 两端收口所占的走廊比例
+          for (let i = 1; i < 16; i++) {
+            const t = i / 16;
+            let f = (t < taper) ? t / taper : (t > 1 - taper ? (1 - t) / taper : 1);
+            f = f * f * (3 - 2 * f);                    // smoothstep：进出平滑，不会折角
+            const mid = new THREE.Vector3().lerpVectors(a, b, t);
+            mid.x += px * D * f * sgn;
+            mid.z += pz * D * f * sgn;
+            mid.y = a.y + (b.y - a.y) * t;
+            pts.push(mid);
+          }
+        }
       }
 
       /* 用 Phong 而不是 Lambert：three.js r128 的 MeshLambertMaterial 没有 flatShading
