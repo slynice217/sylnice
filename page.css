@@ -35,12 +35,12 @@ a{color:var(--accent)}
 #live-log-admin-shortcut{position:fixed;right:18px;bottom:18px;z-index:1000;border:0;border-radius:999px;background:var(--accent);color:#fff;padding:12px 18px;font:600 14px/1.2 system-ui,sans-serif;box-shadow:0 5px 18px rgba(45,27,67,.22);cursor:pointer}
 #live-log-admin-shortcut:focus-visible{outline:3px solid #b9a1d8;outline-offset:3px}
 #live-renovation-logs{scroll-margin-top:76px}
-.site-language-toggle{position:fixed;top:16px;right:16px;z-index:1001;width:76px;height:36px;padding:3px;border:1px solid rgba(106,84,135,.28);border-radius:999px;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:space-between;cursor:pointer;box-shadow:0 3px 12px rgba(40,25,60,.08)}
+.site-language-toggle{position:fixed;top: 60px;right:16px;z-index:1001;width:76px;height:36px;padding:3px;border:1px solid rgba(106,84,135,.28);border-radius:999px;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:space-between;cursor:pointer;box-shadow:0 3px 12px rgba(40,25,60,.08)}
 .site-language-toggle .lang-knob{position:absolute;left:3px;top:3px;width:32px;height:28px;border-radius:999px;background:#72519b;transition:transform .2s ease}
 .site-language-toggle[data-lang="tw"] .lang-knob{transform:translateX(36px)}
 .site-language-toggle .lang-label{position:relative;z-index:1;width:32px;text-align:center;font-size:14px;line-height:28px;color:#fff}
 .site-language-toggle .lang-label-tw,.site-language-toggle .lang-label.lang-tw{color:#645673}
 .site-language-toggle[data-lang="tw"] .lang-label.lang-cn{color:#645673}
 .site-language-toggle[data-lang="tw"] .lang-label.lang-tw{color:#fff}
-@media(max-width:600px){.nav{justify-content:flex-start;gap:8px 14px;padding:12px 13px;font-size:14px}.live-renovation-logs{width:calc(100% - 22px);margin:24px auto 34px}.live-log-card,.live-log-admin{padding:15px}.live-log-auth{grid-template-columns:1fr}.live-log-auth .full{grid-column:auto}#live-log-admin-shortcut{right:12px;bottom:12px;padding:11px 15px}.site-language-toggle{top:10px;right:10px}.nav{padding-right:98px}}
+@media(max-width:600px){.nav{justify-content:flex-start;gap:8px 14px;padding:12px 13px;font-size:14px}.live-renovation-logs{width:calc(100% - 22px);margin:24px auto 34px}.live-log-card,.live-log-admin{padding:15px}.live-log-auth{grid-template-columns:1fr}.live-log-auth .full{grid-column:auto}#live-log-admin-shortcut{right:12px;bottom:12px;padding:11px 15px}.site-language-toggle{top: 60px;right:10px}.nav{padding-right:98px}}
 [hidden]{display:none!important}
