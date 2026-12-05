@@ -1226,7 +1226,7 @@
         const chosenId = lineIds[Math.floor(Math.random() * lineIds.length)];
         const chosenLine = LINES.find(function (line) { return line.id === chosenId; });
         if (chosenLine && chosenLine.color) {
-          markerColor = new THREE.Color(chosenLine.color).lerp(new THREE.Color('#ffffff'), 0.62);
+          markerColor = new THREE.Color(chosenLine.color).lerp(new THREE.Color('#ffffff'), 0.32);
         }
       }
     }
