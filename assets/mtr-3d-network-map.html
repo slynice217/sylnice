@@ -1685,11 +1685,12 @@
       pPhoto.removeAttribute('src');
       pPhoto.alt = '';
       pPhotoBox.classList.remove('has-photo');
-    /* 站点文字：内容留空时显示占位提示 */
+    }
+
+    /* 站点文字：无论车站是否有图片，都独立显示对应文字 */
     const note = (STATION_TEXTS[key] || STATION_TEXT || '').trim();
     pTextBody.textContent = note;
     pTextTip.style.display = note ? 'none' : '';
-    }
 
     /* 自订栏位：内容为空则隐藏该列 */
     pRowInter.classList.toggle('empty', !pInter.textContent.trim());
