@@ -677,3 +677,31 @@ body, body *:not(svg):not(path) {
   background: transparent !important;
   box-shadow: none !important;
 }
+
+/* ===================================================================
+   Desktop only: full-width book-review banners.
+   -------------------------------------------------------------------
+   Every book-review section holds a single review card, but the section
+   was still a two-column grid and the module inside it was a two-column
+   grid as well, so the card was squeezed into the left column and the
+   text column shrank to a few dozen pixels (the quote wrapped one
+   character per line) while the whole right half stayed empty.
+
+   Fix: let the review module span both columns, make the module a
+   single column, and keep the cover at a fixed width so the text takes
+   the rest of the row. Mobile (max-width: 680px) is left untouched.
+   =================================================================== */
+@media (min-width: 900px) {
+  .home-content > .content-section:has(> .content-module.module-showcase) > .content-module.module-showcase {
+    grid-column: 1 / -1 !important;
+  }
+
+  .home-content .module-showcase {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .home-content .module-showcase > .showcase-item {
+    grid-template-columns: minmax(90px, 200px) minmax(0, 1fr) !important;
+    gap: clamp(16px, 2vw, 28px) !important;
+  }
+}
