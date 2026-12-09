@@ -705,3 +705,35 @@ body, body *:not(svg):not(path) {
     gap: clamp(16px, 2vw, 28px) !important;
   }
 }
+
+/* ===================================================================
+   Desktop only: centre the destination photo grid and enlarge the review body text.
+
+   1) The "places I will definitely visit" gallery was stuck in the left
+      column of a two-column section, so the right half of the screen was
+      empty. The module now spans the full width and the six photos stay
+      as a centred 3x2 block (max-width keeps them from becoming gigantic
+      on wide monitors). The section heading keeps its left alignment.
+
+   2) The book/film review body copy was 13px - smaller than the author
+      and rating lines above it. It is now 15px with a slightly looser
+      line height.
+
+   Mobile (max-width: 680px) is left untouched.
+   =================================================================== */
+@media (min-width: 900px) {
+  .home-content > .content-section:has(> .content-module.module-grid) > .content-module.module-grid {
+    grid-column: 1 / -1 !important;
+  }
+
+  .home-content .module-grid .destination-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    max-width: 1100px;
+    margin-inline: auto !important;
+  }
+
+  .home-content .module-showcase .showcase-comment {
+    font-size: 15px !important;
+    line-height: 2 !important;
+  }
+}
