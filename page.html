@@ -9,6 +9,7 @@
 <title>装修日志 - welcome to me</title>
 <link rel="prefetch" href="./index.html">
 <link rel="stylesheet" href="./page.css?v=2b793e56b1ea">
+<link rel="stylesheet" href="./site-nav.css?v=nav20261218">
 
 <!-- 富文本净化依赖：缺失会把富文本降级成纯文本，必须在渲染前同步就绪 -->
 <script src="./lib/dompurify/purify.min.js?v=2b793e56b1ea"></script>
@@ -24,7 +25,7 @@
 .live-renovation-logs{width:min(920px,calc(100% - 32px));margin:28px auto 36px;color:var(--text-primary,#25212b);font-family:inherit}
 .live-renovation-logs *{box-sizing:border-box}.live-log-heading{margin-bottom:14px}.live-log-heading h2{font-size:clamp(1.25rem,2.8vw,1.7rem);margin:0 0 6px}.live-log-heading p{font-size:.92rem;opacity:.72;margin:0}
 .live-log-card,.live-log-admin{background:var(--color-card-bg,#fff);border:1px solid var(--border-color,rgba(0,0,0,.1));border-radius:16px;padding:18px;margin:12px 0;box-shadow:0 4px 18px rgba(30,20,50,.045)}
-.live-log-list{display:grid;gap:12px}.live-log-title{font-size:1.08rem;font-weight:700;margin:0 0 5px}.live-log-date{color:var(--color-primary,#72519b);font-size:.84rem;margin-bottom:10px}.live-log-content{line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.97rem}
+.live-log-list{display:grid;gap:12px}.live-log-title{font-size:1.08rem;font-weight:700;margin:0 0 5px}.live-log-date{color:var(--color-primary,#72519b);font-size:.84rem;margin-bottom:4px}.live-log-date-sub{font-size:.78rem;opacity:.55;margin-bottom:10px}.live-log-content{line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.97rem}
 .live-log-empty,.live-log-status{padding:12px 14px;border-radius:10px;background:rgba(114,81,155,.07);font-size:.92rem;line-height:1.6}.live-log-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .live-log-btn{border:1px solid rgba(114,81,155,.28);background:#72519b;color:white;border-radius:9px;padding:9px 14px;font:inherit;font-size:.9rem;cursor:pointer}.live-log-btn.secondary{background:transparent;color:var(--text-primary,#25212b)}.live-log-btn.danger{background:#a33b48;border-color:#a33b48}.live-log-btn:disabled{opacity:.55;cursor:wait}
 .live-log-admin summary{cursor:pointer;font-weight:650}.live-log-admin:not([open]) #live-log-auth-view{display:none}.live-log-admin[open] #live-log-auth-view{display:block}.live-log-form{display:grid;gap:10px;margin-top:14px}.live-log-form label{display:grid;gap:5px;font-size:.9rem;font-weight:600}
@@ -185,7 +186,6 @@ body, body * {
 
 </head>
 <body>
-<nav class="nav"><a href="./index.html">首页</a><a href="./page.html">装修日志</a><a href="./admin.html">管理员登录</a><a href="./gallery.html">Gallery</a><a href="./footprint.html">足迹</a></nav>
 
 
 
@@ -250,21 +250,24 @@ body, body * {
     const latestLabel=$('live-log-latest-updated');
     let data;
     try{data=await api('/renovation-logs')}
-    catch(e){if(latestLabel)latestLabel.textContent='最新更新：暂时无法获取';message('暂时无法读取在线日志：'+e.message+'。请检查 Worker 服务与 D1 数据库；管理员登录入口仍可使用。',true);return}
+    catch(e){if(latestLabel)latestLabel.textContent='最新日志日期：暂时无法获取';message('暂时无法读取在线日志：'+e.message+'。请检查 Worker 服务与 D1 数据库；管理员登录入口仍可使用。',true);return}
     list.replaceChildren();
-    if(!data||!data.length){if(latestLabel)latestLabel.textContent='最新更新：暂无记录';list.append(el('div','live-log-empty','还没有在线发布的日志。原有页面内容仍会保留；管理员登录后可以发布第一篇。'));message('日志服务已连接。');return}
+    if(!data||!data.length){if(latestLabel)latestLabel.textContent='最新日志日期：暂无记录';list.append(el('div','live-log-empty','还没有在线发布的日志。原有页面内容仍会保留；管理员登录后可以发布第一篇。'));message('日志服务已连接。');return}
     if(latestLabel){
-      const latest=data.reduce((best,row)=>{const stamp=row.updated_at||row.created_at;return stamp&&(!best||new Date(stamp)>new Date(best))?stamp:best;},null);
-      if(latest){
-        const d=new Date(latest);
-        const pad=n=>String(n).padStart(2,'0');
-        latestLabel.textContent='最新更新：'+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes());
-      }else{
-        latestLabel.textContent='最新更新：时间暂不可用';
-      }
+      // 以作者写的日志日期（log_date）为准，更新时间只作补充。
+      const latestDate=data.map(row=>String(row.log_date||'').trim()).filter(Boolean).sort().pop();
+      latestLabel.textContent=latestDate?('最新日志日期：'+latestDate):'最新日志日期：暂无记录';
     }
    data.forEach(row=>{
-     const card=el('article','live-log-card');card.append(el('h3','live-log-title',row.title),el('div','live-log-date','更新时间：'+formatTimestamp(row.updated_at||row.created_at)),el('div','live-log-content',row.content));
+     const card=el('article','live-log-card');
+     const logTitle=String(row.title||'').trim();
+     const logDate=String(row.log_date||'').trim();
+     card.append(
+       el('h3','live-log-title',logTitle||'（未命名）'),
+       el('div','live-log-date',logDate?('日志日期：'+logDate):'日志日期：未填写'),
+       el('div','live-log-date-sub','更新于 '+formatTimestamp(row.updated_at||row.created_at)),
+       el('div','live-log-content',row.content)
+     );
      if(user){const actions=el('div','live-log-actions'),e=el('button','live-log-btn secondary','编辑'),d=el('button','live-log-btn danger','删除');e.type=d.type='button';e.onclick=()=>edit(row);d.onclick=async()=>{if(!confirm('确定删除这篇装修日志吗？此操作无法撤销。'))return;d.disabled=true;const token=await accessToken();if(!token){alert('请先登录管理员账号。');d.disabled=false;return}try{await api('/renovation-logs?id='+encodeURIComponent(row.id),{method:'DELETE',headers:{'Authorization':'Bearer '+token}})}catch(e){alert('删除失败：'+e.message);d.disabled=false;return}if(String(idEl.value)===String(row.id))reset();load()};actions.append(e,d);card.append(actions)}
      list.append(card)
    });message('已加载 '+data.length+' 篇在线日志。')
@@ -282,7 +285,7 @@ body, body * {
   <span class="lang-knob" aria-hidden="true"></span><span class="lang-label lang-cn">简</span><span class="lang-label lang-tw">繁</span>
 </button>
 <script src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/full.js"></script>
-<script src="./language.js?v=2b793e56b1ea"></script>
+<script src="./language.js?v=nav20261218"></script>
 <script>
 /* 装修日志页仅在浏览器“刷新”时回到首页；从导航菜单正常进入不受影响。 */
 (function () {
@@ -296,6 +299,7 @@ body, body * {
 </script>
 
 <script src="./page.js?v=2b793e56b1ea" defer></script>
+<script src="./site-nav.js?v=nav20261218" defer></script>
 
 
 </body>

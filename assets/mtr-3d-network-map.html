@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <meta name="theme-color" content="#eef1f5" />
 <title>港铁 3D 路线图 · MTR 3D Network Map</title>
+<script>
+  // 嵌在足迹页里时隐藏自带的简繁开关，改由外层页面的开关统一控制：
+  // 语言状态存在 localStorage，同源 iframe 会收到 storage 事件并自动跟随。
+  if (window.self !== window.top) {
+    document.documentElement.classList.add('is-embedded');
+  }
+</script>
 <style>
   /* =========================================================
      全域样式：浅灰背景、干净无装饰、手机优先
@@ -51,6 +58,8 @@
   }
   #site-language-toggle::before { content: "简体 / 繁體"; }
   #site-language-toggle[data-lang="tw"]::before { content: "繁體 / 简体"; }
+  /* 被足迹页内嵌时隐藏自带开关，避免页面上出现两个各管各的简繁开关 */
+  html.is-embedded #site-language-toggle { display: none; }
 \n  /* ---------- 图例 ---------- */
   #legend {
     position: fixed; top: 60px; left: 12px; z-index: 20;
@@ -1834,5 +1843,5 @@
   window.MTR3D = { stations: stationIndex, lines: LINES, camera: camera, controls: controls, scene: scene };
 })();
 </script>
-<script src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/full.js"></script>\n<script src="../language.js?v=2b793e56b1ea"></script>\n</body>
+<script src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/full.js"></script>\n<script src="../language.js?v=nav20261218"></script>\n</body>
 </html>
