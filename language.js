@@ -23,10 +23,27 @@
   const reverseMap = new Map();
   for (const [s, t] of fallbackMap) if (!reverseMap.has(t)) reverseMap.set(t, s);
   const fallbackConvert = (text, target) => Array.from(text).map(ch => target === 'tw' ? (fallbackMap.get(ch) || ch) : (reverseMap.get(ch) || ch)).join('');
+  // 词组修正表：OpenCC 的词组表有时不符合预期（例：了解 → 瞭解）。
+  // 键 = 转换后出现的词，值 = 想保留的写法；只作用于「简 → 繁」方向。
+  // 想再加一条，照这个格式往下写就行，例如：'後臺':'後台'
+  const phraseFixups = {
+    '瞭解': '了解'
+  };
+  const applyFixups = (text) => {
+    let out = text;
+    for (const wrong in phraseFixups) {
+      if (out.indexOf(wrong) === -1) continue;
+      out = out.split(wrong).join(phraseFixups[wrong]);
+    }
+    return out;
+  };
   const convert = (text, target) => {
     const fn = target === 'tw' ? toTraditional : toSimplified;
-    try { if (fn) return fn(text); } catch (e) {}
-    return fallbackConvert(text, target);
+    let out;
+    try { out = fn ? fn(text) : fallbackConvert(text, target); }
+    catch (e) { out = fallbackConvert(text, target); }
+    if (target === 'tw') out = applyFixups(out);
+    return out;
   };
   const originals = new WeakMap();
   const originalAttrs = new WeakMap();
