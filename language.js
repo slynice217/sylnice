@@ -1,7 +1,8 @@
 /* Shared site-wide Simplified/Traditional Chinese switch. */
 (function () {
-  const toggles = Array.from(document.querySelectorAll('#site-language-toggle'));
-  if (!toggles.length) return;
+  // 开关按钮可能由 site-nav.js 在页面就绪后才插入（例如足迹页），
+  // 所以这里不再因为「暂时找不到按钮」就提前退出：事件用委托绑定，
+  // 按钮后插入同样生效。
   let language = 'cn';
   try {
     const savedLanguage = window.localStorage.getItem('sylnice-language');
@@ -85,6 +86,17 @@
     process(document.body);
   });
   process(document.body);
+  // 同一站点的其它文档（足迹页内嵌的 3D 地图 iframe、同一浏览器的其它标签页）
+  // 改动语言时，通过 localStorage 的 storage 事件同步过来，避免出现两个开关各管各的。
+  window.addEventListener('storage', function (event) {
+    if (event.key && event.key !== 'sylnice-language') return;
+    const next = event.newValue === 'tw' ? 'tw' : 'cn';
+    if (next === language) return;
+    language = next;
+    document.documentElement.lang = language === 'tw' ? 'zh-Hant' : 'zh-Hans';
+    syncToggles();
+    process(document.body);
+  });
   const observer = new MutationObserver(records => {
     for (const record of records) {
       if (record.type === 'characterData') {

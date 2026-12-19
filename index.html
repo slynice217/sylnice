@@ -576,6 +576,7 @@
 </style>
 
 <link rel="stylesheet" href="./homepage-redesign.css?v=2b793e56b1ea">
+<link rel="stylesheet" href="./site-nav.css?v=nav20261218">
 
 
 <style id="site-songti-font">
@@ -623,59 +624,6 @@ body, body * {
 </head>
 <body style="padding-top: var(--site-nav-height, 51px) !important;">
 
-<nav class="blokko-site-nav" aria-label="站点导航" style="--color-primary:#72519b;--nav-menu-fg:#111111;--nav-menu-border:rgba(0, 0, 0, 0.08);--nav-menu-hover:rgba(0, 0, 0, 0.05)">
-  <div class="blokko-site-nav-inner">
-    <div class="blokko-site-nav-brand">
-        
-        <span class="blokko-site-nav-title">welcome to me</span>
-      </div>
-    <div class="blokko-site-nav-menu blokko-nav-desktop">
-      <a class="blokko-site-nav-link" data-blokko-nav data-payload="__home__" data-blokko-nav-current="true" aria-current="page" href="./index.html">首页</a>
-      <a class="blokko-site-nav-link" href="./page.html">装修日志</a>
-      <a class="blokko-site-nav-link" href="./gallery.html">Gallery</a>
-      <a class="blokko-site-nav-link" href="./footprint.html">足迹</a>
-      <a class="blokko-site-nav-link" href="./admin.html">管理员登录</a>
-    </div>
-    <button type="button" class="blokko-nav-burger" aria-label="切换菜单" onclick="document.querySelector('.blokko-site-nav').classList.toggle('is-mobile-open')">
-      <span class="blokko-burger-bar"></span>
-      <span class="blokko-burger-bar"></span>
-      <span class="blokko-burger-bar"></span>
-    </button>
-  </div>
-  <div class="blokko-mobile-drawer">
-    <div class="blokko-mobile-drawer-backdrop" onclick="document.querySelector('.blokko-site-nav').classList.remove('is-mobile-open')"></div>
-    <div class="blokko-mobile-drawer-content">
-      <div class="blokko-mobile-drawer-header">
-        <span class="blokko-mobile-drawer-title">welcome to me</span>
-        <button type="button" class="blokko-mobile-close-btn" aria-label="关闭菜单" onclick="document.querySelector('.blokko-site-nav').classList.remove('is-mobile-open')">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
-      </div>
-      <div class="blokko-mobile-nav-list">
-        <a class="blokko-mobile-nav-item" data-blokko-nav data-payload="__home__" data-blokko-nav-current="true" aria-current="page" href="./index.html">首页</a>
-      <a class="blokko-mobile-nav-item" href="./page.html">装修日志</a>
-      <a class="blokko-mobile-nav-item" href="./gallery.html">Gallery</a>
-      <a class="blokko-mobile-nav-item" href="./footprint.html">足迹</a>
-      <a class="blokko-mobile-nav-item" href="./admin.html">管理员登录</a>
-      </div>
-    </div>
-  </div>
-  <script>
-    (function(){
-      var nav = document.querySelector('.blokko-site-nav');
-      if (!nav) return;
-      nav.addEventListener('click', function(e) {
-        var link = e.target.closest('a[data-blokko-nav]');
-        if (link && !link.classList.contains('blokko-accordion-toggle')) {
-          nav.classList.remove('is-mobile-open');
-        }
-      });
-    })();
-  </script>
-</nav>
 <div id="app">
   <div class="viewer-loading">正在加载…</div>
 </div>
@@ -741,7 +689,7 @@ html, body { min-height:100%; overflow-y:auto !important; }
 
 <footer class="blokko-site-footer" role="contentinfo">
   <div class="blokko-site-footer-inner">
-    <div class="blokko-footer-copyright">© 2026 My Site. All rights reserved.</div>
+    <div class="blokko-footer-copyright">© 2026 Sylnice</div>
     
     
   </div>
@@ -803,7 +751,7 @@ html, body { min-height:100%; overflow-y:auto !important; }
   <span class="lang-knob" aria-hidden="true"></span><span class="lang-label lang-cn">简</span><span class="lang-label lang-tw">繁</span>
 </button>
 <script src="https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/full.js"></script>
-<script src="./language.js?v=2b793e56b1ea"></script>
+<script src="./language.js?v=nav20261218"></script>
 
 <script id="visitor-comments-app">
 (function(){
@@ -941,5 +889,6 @@ html, body { min-height:100%; overflow-y:auto !important; }
 })();
 </script>
 <script src="./homepage-redesign.js?v=2b793e56b1ea" defer></script>
+<script src="./site-nav.js?v=nav20261218" defer></script>
 </body>
 </html>
